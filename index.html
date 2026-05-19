@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProdBase</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06060e;--s1:#0d0d1a;--s2:#131325;--s3:#1a1a32;
+  --b1:#1f1f3a;--b2:#2a2a50;--b3:#383870;
+  --txt:#eeeef8;--muted:#6868a0;--hint:#303058;
+  --acc:#7b6cff;--acc2:#a89dff;--acc3:#d4d0ff;
+  --green:#2dcc8f;--red:#ff5f6d;--amber:#ffb347;--blue:#5bc4ff;
+  --pink:#ff6eb4;
+  --mono:'IBM Plex Mono',monospace;--sans:'Syne',sans-serif;
+  --r:10px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+
+/* LAYOUT */
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{background:var(--s1);border-right:1px solid var(--b1);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-head{padding:1.5rem 1.25rem 1rem;border-bottom:1px solid var(--b1)}
+.logo{font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--txt)}
+.logo span{color:var(--acc2)}
+.logo-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:3px;letter-spacing:.06em}
+.nav-group{padding:.75rem 0}
+.nav-label{font-family:var(--mono);font-size:9px;color:var(--hint);padding:6px 1.25rem 3px;text-transform:uppercase;letter-spacing:.1em}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 1.25rem;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border-left:2px solid transparent;transition:all .15s;position:relative}
+.nav-item .ni{font-size:14px;width:18px;text-align:center;flex-shrink:0}
+.nav-item:hover{color:var(--txt);background:var(--s2)}
+.nav-item.active{color:var(--acc2);border-left-color:var(--acc);background:linear-gradient(90deg,rgba(123,108,255,.08),transparent)}
+.platform-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-left:auto}
+
+/* MAIN */
+.main{overflow-y:auto;min-height:100vh}
+.page{display:none;padding:2rem;animation:fadeIn .2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.page-header{margin-bottom:2rem}
+.page-title{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:.25rem}
+.page-sub{font-size:13px;color:var(--muted)}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:1.25rem;margin-bottom:1rem}
+.card-title{font-family:var(--mono);font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+.card-title::before{content:'';width:3px;height:11px;background:var(--acc);border-radius:2px;display:block;flex-shrink:0}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:1.5rem}
+.stat{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:.9rem 1rem;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--stat-color,var(--acc))}
+.stat-val{font-size:22px;font-weight:700;color:var(--txt);font-family:var(--mono);letter-spacing:-.02em}
+.stat-label{font-size:11px;color:var(--muted);margin-top:3px}
+.stat-platform{font-family:var(--mono);font-size:9px;color:var(--stat-color,var(--acc));margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+
+/* PLATFORM BADGES */
+.platform{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:4px;font-weight:500;white-space:nowrap}
+.p-buygoods{background:rgba(91,196,255,.1);color:var(--blue);border:1px solid rgba(91,196,255,.2)}
+.p-cartpanda{background:rgba(45,204,143,.1);color:var(--green);border:1px solid rgba(45,204,143,.2)}
+.p-cartcandy{background:rgba(255,110,180,.1);color:var(--pink);border:1px solid rgba(255,110,180,.2)}
+.p-digistore{background:rgba(255,179,71,.1);color:var(--amber);border:1px solid rgba(255,179,71,.2)}
+.p-clickbank{background:rgba(255,95,109,.1);color:var(--red);border:1px solid rgba(255,95,109,.2)}
+.p-unknown{background:rgba(104,104,160,.1);color:var(--muted);border:1px solid var(--b1)}
+
+/* TABLES */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:9px 12px;text-align:left;border-bottom:1px solid var(--b1);white-space:nowrap;background:var(--s2)}
+td{padding:9px 12px;border-bottom:1px solid var(--b1);vertical-align:middle;color:var(--txt)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(123,108,255,.04)}
+.mono{font-family:var(--mono);font-size:11px}
+
+/* FORMS */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+input,select,textarea{background:var(--s2);border:1px solid var(--b1);border-radius:8px;color:var(--txt);font-family:var(--mono);font-size:12px;padding:9px 12px;outline:none;transition:border-color .15s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+input::placeholder,textarea::placeholder{color:var(--hint)}
+select option{background:var(--s2)}
+textarea{resize:vertical;min-height:80px;line-height:1.6}
+
+/* BUTTONS */
+.btn{border:none;border-radius:8px;font-family:var(--sans);font-size:13px;font-weight:600;padding:10px 20px;cursor:pointer;transition:all .15s;letter-spacing:-.01em}
+.btn-primary{background:var(--acc);color:#fff}.btn-primary:hover{background:var(--acc2);transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-secondary{background:var(--s2);color:var(--txt);border:1px solid var(--b1)}.btn-secondary:hover{border-color:var(--b2)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid var(--b1);padding:5px 11px;font-size:12px}.btn-danger:hover{border-color:var(--red)}
+.btn-sm{padding:6px 14px;font-size:12px}
+.btn-row{display:flex;gap:8px;margin-top:1rem;align-items:center;flex-wrap:wrap}
+
+/* COPY BTN */
+.copy-btn{background:var(--s2);border:1px solid var(--b1);border-radius:4px;color:var(--muted);font-family:var(--mono);font-size:9px;padding:2px 8px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.copy-btn:hover{border-color:var(--green);color:var(--green)}
+
+/* SEARCH */
+.search-bar{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.search-bar input{flex:1;min-width:180px}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:1rem;flex-wrap:wrap;border-bottom:1px solid var(--b1);padding-bottom:1px}
+.tab{font-family:var(--mono);font-size:11px;padding:7px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .15s;margin-bottom:-1px}
+.tab:hover{color:var(--txt)}
+.tab.active{color:var(--acc2);border-bottom-color:var(--acc)}
+
+/* AI CHAT */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:400px}
+.chat-messages{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:12px;background:var(--s1);border:1px solid var(--b1);border-radius:var(--r) var(--r) 0 0}
+.msg{display:flex;gap:10px;align-items:flex-start;animation:msgIn .2s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg-avatar{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px}
+.msg-user .msg-avatar{background:var(--acc);color:#fff}
+.msg-ai .msg-avatar{background:var(--s3);color:var(--acc2);border:1px solid var(--b2)}
+.msg-user{flex-direction:row-reverse}
+.msg-bubble{max-width:80%;padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.6}
+.msg-user .msg-bubble{background:var(--acc);color:#fff;border-radius:10px 2px 10px 10px}
+.msg-ai .msg-bubble{background:var(--s2);color:var(--txt);border:1px solid var(--b1);border-radius:2px 10px 10px 10px}
+.msg-ai .msg-bubble pre{background:var(--s3);border:1px solid var(--b2);border-radius:6px;padding:10px;font-size:11px;overflow-x:auto;margin:8px 0;white-space:pre-wrap;word-break:break-all}
+.msg-ai .msg-bubble table{margin:8px 0;font-size:11px;width:100%}
+.msg-ai .msg-bubble th{background:var(--s3);padding:5px 8px;font-size:9px}
+.msg-ai .msg-bubble td{padding:5px 8px;border-bottom:1px solid var(--b1)}
+.chat-input-wrap{background:var(--s2);border:1px solid var(--b1);border-top:none;border-radius:0 0 var(--r) var(--r);padding:12px}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end}
+.chat-input-row textarea{border-radius:8px;min-height:44px;max-height:120px;padding:10px 12px;font-family:var(--sans);font-size:13px;resize:none}
+.chat-send{background:var(--acc);border:none;border-radius:8px;color:#fff;width:44px;height:44px;cursor:pointer;font-size:16px;flex-shrink:0;transition:all .15s;display:flex;align-items:center;justify-content:center}
+.chat-send:hover{background:var(--acc2)}
+.chat-send:disabled{opacity:.4;cursor:not-allowed}
+.typing{display:flex;gap:4px;padding:4px 0}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--acc2);animation:typing 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+.agent-selector{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.agent-btn{font-family:var(--mono);font-size:10px;padding:5px 12px;border-radius:5px;border:1px solid var(--b1);background:var(--s2);color:var(--muted);cursor:pointer;transition:all .15s}
+.agent-btn.active{border-color:var(--acc);color:var(--acc2);background:rgba(123,108,255,.1)}
+
+/* SCRIPT BLOCKS */
+.script-block{background:#03030a;border:1px solid var(--b1);border-radius:8px;padding:14px;font-family:var(--mono);font-size:11px;line-height:1.8;color:#8080b0;overflow-x:auto;white-space:pre-wrap;word-break:break-all;margin-top:8px}
+.otab{background:var(--s2);border:1px solid var(--b1);border-radius:5px;color:var(--muted);font-family:var(--mono);font-size:10px;padding:4px 10px;cursor:pointer;transition:all .15s}
+.otab.active,.otab:hover{border-color:var(--acc);color:var(--acc2);background:rgba(123,108,255,.1)}
+.page-card{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:12px;margin-bottom:8px}
+.pc-grid{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:end;margin-bottom:10px}
+
+/* SYNC */
+.sync-bar{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:7px 14px;font-family:var(--mono);font-size:10px;color:var(--muted);display:flex;align-items:center;gap:8px;margin-bottom:1.25rem}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sync-dot.offline{background:var(--red)}
+.sync-dot.syncing{background:var(--amber);animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* KNOWLEDGE BASE */
+.kb-entry{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:12px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
+.kb-entry-content{flex:1}
+.kb-entry-title{font-size:13px;font-weight:600;margin-bottom:4px}
+.kb-entry-text{font-size:12px;color:var(--muted);line-height:1.5;white-space:pre-wrap}
+.kb-platform-tag{font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:3px;background:var(--s3);color:var(--muted);border:1px solid var(--b1);margin-right:4px;margin-bottom:4px;display:inline-block}
+
+/* EMPTY */
+.empty{text-align:center;padding:3rem;color:var(--muted)}
+.empty .icon{font-size:2.5rem;margin-bottom:.75rem;opacity:.3}
+.empty p{font-size:13px;line-height:1.6}
+
+/* LOADING */
+.loading{display:flex;align-items:center;gap:8px;color:var(--muted);font-family:var(--mono);font-size:11px;padding:1.5rem;justify-content:center}
+.spinner{width:14px;height:14px;border:2px solid var(--b2);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--s3);border:1px solid var(--b2);border-radius:10px;padding:11px 16px;font-size:12px;font-family:var(--mono);transform:translateY(60px);opacity:0;transition:all .25s;z-index:999;max-width:300px}
+.toast.show{transform:translateY(0);opacity:1}
+
+@media(max-width:768px){.app{grid-template-columns:1fr}.sidebar{display:none}.stats-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <div class="logo">Prod<span>Base</span></div>
+    <div class="logo-sub">multi-platform · ai-powered</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-label">Visão geral</div>
+    <div class="nav-item active" data-page="dashboard" onclick="goTo(this)"><span class="ni">◈</span> Dashboard</div>
+    <div class="nav-item" data-page="base" onclick="goTo(this)"><span class="ni">≡</span> Base de produtos</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-label">Agentes IA</div>
+    <div class="nav-item" data-page="agent-consulta" onclick="goTo(this)"><span class="ni">🤖</span> Agente de Consulta</div>
+    <div class="nav-item" data-page="agent-funil" onclick="goTo(this)"><span class="ni">🧠</span> Agente de Funil</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-label">Ferramentas</div>
+    <div class="nav-item" data-page="scripts" onclick="goTo(this)"><span class="ni">{}</span> Gerar Scripts</div>
+    <div class="nav-item" data-page="knowledge" onclick="goTo(this)"><span class="ni">📚</span> Base de Conhecimento</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-label">Config</div>
+    <div class="nav-item" data-page="config" onclick="goTo(this)"><span class="ni">⚙</span> Configurações</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Visão geral de todas as plataformas.</div>
+    </div>
+    <div class="sync-bar"><div class="sync-dot syncing" id="sync-dot"></div><span id="sync-label">Conectando ao Google Sheets...</span></div>
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat" style="--stat-color:var(--blue)"><div class="stat-val" id="stat-total">—</div><div class="stat-label">Total produtos</div></div>
+      <div class="stat" style="--stat-color:var(--blue)"><div class="stat-val" id="stat-bg">—</div><div class="stat-label">BuyGoods</div><div class="stat-platform">buygoods</div></div>
+      <div class="stat" style="--stat-color:var(--green)"><div class="stat-val" id="stat-cp">—</div><div class="stat-label">CartPanda</div><div class="stat-platform">cartpanda</div></div>
+      <div class="stat" style="--stat-color:var(--pink)"><div class="stat-val" id="stat-cc">—</div><div class="stat-label">CartCandy</div><div class="stat-platform">cartcandy</div></div>
+      <div class="stat" style="--stat-color:var(--amber)"><div class="stat-val" id="stat-ds">—</div><div class="stat-label">Digistore + CB</div><div class="stat-platform">digistore · clickbank</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Últimos produtos</div>
+      <div id="recent-list"><div class="loading"><div class="spinner"></div>Carregando...</div></div>
+    </div>
+  </div>
+
+  <!-- BASE -->
+  <div class="page" id="page-base">
+    <div class="page-header">
+      <div class="page-title">Base de produtos</div>
+      <div class="page-sub">Todos os produtos de todas as plataformas.</div>
+    </div>
+    <div class="tabs" id="platform-tabs"></div>
+    <div class="search-bar">
+      <input type="text" id="search-q" placeholder="Buscar codename, nome, produto, funil..." oninput="renderBase()">
+      <select id="search-tipo" onchange="renderBase()">
+        <option value="">Todos os tipos</option>
+        <option value="front">Front-End</option>
+        <option value="upsell">Upsell</option>
+        <option value="downsell">Downsell</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="loadData()">↺ Atualizar</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Produto</th><th>Nome</th><th>Codename</th><th>SKU</th><th>Tipo</th><th>Plataforma</th><th>Preço</th><th>Funil</th><th>Account</th></tr></thead>
+          <tbody id="base-tbody"><tr><td colspan="9"><div class="loading"><div class="spinner"></div>Carregando...</div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENT CONSULTA -->
+  <div class="page" id="page-agent-consulta">
+    <div class="page-header">
+      <div class="page-title">Agente de Consulta</div>
+      <div class="page-sub">Pergunte sobre qualquer produto, SKU, codename, página ou plataforma.</div>
+    </div>
+    <div class="card" style="padding:.75rem 1rem">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px">EXEMPLOS DE PERGUNTAS</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="copy-btn" onclick="fillChat('consulta','Qual o codename do Presgera 12 bottles upsell?')">Qual o codename do Presgera 12 bottles upsell?</button>
+        <button class="copy-btn" onclick="fillChat('consulta','Em quais plataformas o Xelovita está cadastrado?')">Em quais plataformas o Xelovita está?</button>
+        <button class="copy-btn" onclick="fillChat('consulta','Qual a URL da página do downsell do Presgera?')">URL do downsell do Presgera?</button>
+        <button class="copy-btn" onclick="fillChat('consulta','Liste todos os produtos do Funil A')">Liste produtos do Funil A</button>
+      </div>
+    </div>
+    <div class="chat-wrap">
+      <div class="chat-messages" id="chat-consulta-msgs">
+        <div class="msg msg-ai">
+          <div class="msg-avatar">🤖</div>
+          <div class="msg-bubble">Olá! Sou o agente de consulta. Posso te ajudar a encontrar informações sobre qualquer produto — codename, SKU, plataforma, preço, funil, URL de página. Pode perguntar!</div>
+        </div>
+      </div>
+      <div class="chat-input-wrap">
+        <div class="chat-input-row">
+          <textarea id="chat-consulta-input" placeholder="Ex: Qual o codename do Presgera 12 bottles no BuyGoods?" rows="1" onkeydown="chatKey(event,'consulta')"></textarea>
+          <button class="chat-send" id="chat-consulta-send" onclick="sendChat('consulta')">↑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENT FUNIL -->
+  <div class="page" id="page-agent-funil">
+    <div class="page-header">
+      <div class="page-title">Agente de Funil</div>
+      <div class="page-sub">Cole o briefing do funil e o agente mapeia os produtos, codenames e o que cadastrar.</div>
+    </div>
+    <div class="card" style="padding:.75rem 1rem">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px">COMO USAR</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.6">Cole o briefing do funil como você recebe do time. Ex: "Funil A / Upsell 1: Presgera Good Offer 12 bottles $359.76..." O agente vai identificar cada produto, sugerir codenames seguindo o padrão da base, e listar o que precisa ser cadastrado.</div>
+    </div>
+    <div class="chat-wrap">
+      <div class="chat-messages" id="chat-funil-msgs">
+        <div class="msg msg-ai">
+          <div class="msg-avatar">🧠</div>
+          <div class="msg-bubble">Olá! Sou o agente de funil. Cole o briefing do novo funil aqui — páginas, produtos, preços — e vou mapear tudo: quais produtos já existem na base, quais precisam ser cadastrados, e quais codenames usar seguindo o padrão da sua operação.</div>
+        </div>
+      </div>
+      <div class="chat-input-wrap">
+        <div class="chat-input-row">
+          <textarea id="chat-funil-input" placeholder="Cole aqui o briefing do funil..." rows="1" onkeydown="chatKey(event,'funil')"></textarea>
+          <button class="chat-send" id="chat-funil-send" onclick="sendChat('funil')">↑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <div class="page" id="page-scripts">
+    <div class="page-header">
+      <div class="page-title">Gerar Scripts & Links</div>
+      <div class="page-sub">Gere scripts BuyGoods e links de checkout para todas as plataformas.</div>
+    </div>
+
+    <div class="tabs" style="margin-bottom:1rem">
+      <div class="tab active" onclick="switchScriptTab('buygoods',this)">BuyGoods Scripts</div>
+      <div class="tab" onclick="switchScriptTab('checkout',this)">Links de Checkout</div>
+    </div>
+
+    <!-- BUYGOODS SCRIPTS TAB -->
+    <div id="sc-tab-buygoods">
+      <div class="card">
+        <div class="card-title">Conta BuyGoods</div>
+        <div class="form-grid">
+          <div class="field"><label>Account ID</label><input id="sc-account" type="text" placeholder="ex: 11996"></div>
+          <div class="field"><label>Token</label><input id="sc-token" type="text" placeholder="ex: 33c3a8bcdf6bcc59..."></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Páginas do funil — em ordem</div>
+        <div id="sc-pages"></div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="addScriptPage()">+ Adicionar página</button>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:.5rem" onclick="generateScripts()">Gerar todos os scripts</button>
+      <div id="sc-export-btns" style="display:none;margin-top:.75rem;display:none;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="exportScriptsCopy()">📋 Copiar documento completo</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportScriptsTxt()">⬇ Baixar como .txt</button>
+      </div>
+      <div id="sc-output" style="margin-top:1.5rem"></div>
+    </div>
+
+    <!-- CHECKOUT LINKS TAB -->
+    <div id="sc-tab-checkout" style="display:none">
+
+      <!-- PLATFORM SUBTABS -->
+      <div style="display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap">
+        <button class="otab active" onclick="switchCkPlatform('buygoods',this)">BuyGoods</button>
+        <button class="otab" onclick="switchCkPlatform('clickbank',this)">ClickBank</button>
+        <button class="otab" onclick="switchCkPlatform('cartpanda',this)">CartPanda</button>
+        <button class="otab" onclick="switchCkPlatform('digistore',this)">Digistore</button>
+      </div>
+
+      <!-- BUYGOODS CHECKOUT -->
+      <div id="ck-platform-buygoods">
+        <div class="card">
+          <div class="card-title">BuyGoods — Links de checkout</div>
+          <div class="form-grid3" style="margin-bottom:12px">
+            <div class="field"><label>Account ID</label><input id="ck-bg-account" type="text" placeholder="ex: 11996"></div>
+            <div class="field"><label>Codename do produto</label><input id="ck-bg-codename" type="text" placeholder="ex: pre12u3" oninput="searchCkProduct('buygoods','ck-bg-codename','ck-bg-results')"></div>
+            <div class="field"><label>Redirect URL (após compra)</label><input id="ck-bg-redirect" type="text" placeholder="https://..."></div>
+          </div>
+          <div id="ck-bg-results" style="margin-bottom:10px"></div>
+          <button class="btn btn-primary btn-sm" onclick="genBuyGoodsLinks()">Gerar links</button>
+        </div>
+        <div id="ck-bg-output" style="margin-top:1rem"></div>
+      </div>
+
+      <!-- CLICKBANK CHECKOUT -->
+      <div id="ck-platform-clickbank" style="display:none">
+        <div class="card">
+          <div class="card-title">ClickBank — Informações da loja</div>
+          <div class="form-grid" style="margin-bottom:12px">
+            <div class="field"><label>Nickname da loja (account)</label><input id="ck-cb-account" type="text" placeholder="ex: nerveeasee"></div>
+            <div class="field"><label>Template de checkout</label><input id="ck-cb-template" type="text" placeholder="ex: standard"></div>
+          </div>
+          <div class="form-grid3">
+            <div class="field"><label>CBFID (ID do funil)</label><input id="ck-cb-cbfid" type="text" placeholder="ex: 62783"></div>
+            <div class="field"><label>Param (opcional)</label><input id="ck-cb-param" type="text" placeholder="ex: vid"></div>
+            <div class="field"><label>É assinatura?</label>
+              <select id="ck-cb-subscription">
+                <option value="no">Não</option>
+                <option value="yes">Sim</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:1rem">
+          <div class="card-title">Produtos desta página</div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Adicione os produtos. O primeiro será o principal, os demais serão os "No Thank You".</p>
+          <div id="ck-cb-products-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
+          <div style="display:flex;gap:8px">
+            <input id="ck-cb-item-search" type="text" placeholder="Buscar por nome ou Item Number..." oninput="searchCkProduct('clickbank','ck-cb-item-search','ck-cb-item-results')" style="flex:1;font-family:var(--mono);font-size:12px">
+            <input id="ck-cb-item-manual" type="text" placeholder="Ou digitar Item Number manualmente" style="flex:1;font-family:var(--mono);font-size:12px">
+            <button class="btn btn-secondary btn-sm" onclick="addCbProduct()">+</button>
+          </div>
+          <div id="ck-cb-item-results" style="margin-top:6px"></div>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%;margin-top:.75rem" onclick="genClickBankLinks()">Gerar todos os links ClickBank</button>
+        <div id="ck-cb-output" style="margin-top:1rem"></div>
+      </div>
+
+      <!-- CARTPANDA CHECKOUT -->
+      <div id="ck-platform-cartpanda" style="display:none">
+        <div class="card">
+          <div class="card-title">CartPanda — Links de checkout</div>
+          <div class="form-grid" style="margin-bottom:12px">
+            <div class="field"><label>Domínio da loja</label><input id="ck-cp-domain" type="text" placeholder="ex: minhaloja.cartpanda.com.br"></div>
+            <div class="field"><label>SKU do produto</label><input id="ck-cp-sku" type="text" placeholder="ex: PROD-001" oninput="searchCkProduct('cartpanda','ck-cp-sku','ck-cp-results')"></div>
+          </div>
+          <div id="ck-cp-results" style="margin-bottom:10px"></div>
+          <button class="btn btn-primary btn-sm" onclick="genCartPandaLinks()">Gerar links</button>
+        </div>
+        <div id="ck-cp-output" style="margin-top:1rem"></div>
+      </div>
+
+      <!-- DIGISTORE CHECKOUT -->
+      <div id="ck-platform-digistore" style="display:none">
+        <div class="card">
+          <div class="card-title">Digistore — Links de checkout</div>
+          <div class="form-grid" style="margin-bottom:12px">
+            <div class="field"><label>Product ID Digistore</label><input id="ck-ds-id" type="text" placeholder="ex: 12345" oninput="searchCkProduct('digistore','ck-ds-id','ck-ds-results')"></div>
+            <div class="field"><label>Afiliado ID (opcional)</label><input id="ck-ds-affiliate" type="text" placeholder="ex: AFILIADO123"></div>
+          </div>
+          <div id="ck-ds-results" style="margin-bottom:10px"></div>
+          <button class="btn btn-primary btn-sm" onclick="genDigistoreLinks()">Gerar links</button>
+        </div>
+        <div id="ck-ds-output" style="margin-top:1rem"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- KNOWLEDGE BASE -->
+  <div class="page" id="page-knowledge">
+    <div class="page-header">
+      <div class="page-title">Base de Conhecimento</div>
+      <div class="page-sub">Adicione contexto para os agentes: padrões de nomenclatura, regras por plataforma, observações.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Adicionar entrada</div>
+      <div class="field" style="margin-bottom:10px">
+        <label>Título</label>
+        <input id="kb-title" type="text" placeholder="ex: Padrão de codename BuyGoods">
+      </div>
+      <div class="form-grid" style="margin-bottom:10px">
+        <div class="field">
+          <label>Plataforma</label>
+          <select id="kb-platform">
+            <option value="geral">Geral (todas)</option>
+            <option value="buygoods">BuyGoods</option>
+            <option value="cartpanda">CartPanda</option>
+            <option value="cartcandy">CartCandy</option>
+            <option value="digistore">Digistore</option>
+            <option value="clickbank">ClickBank</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tipo</label>
+          <select id="kb-type">
+            <option value="regra">Regra / Padrão</option>
+            <option value="nomenclatura">Nomenclatura</option>
+            <option value="processo">Processo</option>
+            <option value="observacao">Observação</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>Conteúdo</label>
+        <textarea id="kb-content" placeholder="Descreva a regra, padrão ou informação..." rows="4"></textarea>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addKbEntry()">Salvar entrada</button>
+    </div>
+    <div id="kb-list"></div>
+  </div>
+
+  <!-- CONFIG -->
+  <div class="page" id="page-config">
+    <div class="page-header">
+      <div class="page-title">Configurações</div>
+      <div class="page-sub">Gerencie conexões e preferências.</div>
+    </div>
+    <div class="card" style="border-color:rgba(123,108,255,.3)">
+      <div class="card-title">Chave da API Claude (Agentes IA)</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:1rem">Cole aqui sua chave da Anthropic para ativar os agentes.</p>
+      <div class="field" style="margin-bottom:10px">
+        <label>API Key</label>
+        <input id="cfg-claude-key" type="text" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false" style="font-family:var(--mono);letter-spacing:.02em">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" onclick="saveClaudeKey()">Salvar chave</button>
+        <span id="key-status" style="font-family:var(--mono);font-size:11px;color:var(--muted)"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Google Sheets — Planilhas conectadas</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:1rem">Adicione quantas planilhas quiser. Todas devem ser públicas (somente leitura).</p>
+      <div id="spreadsheets-list"></div>
+      <div style="background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:14px;margin-top:10px">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em">Adicionar planilha</div>
+        <div class="form-grid" style="margin-bottom:10px">
+          <div class="field">
+            <label>Nome da planilha</label>
+            <input id="cfg-new-name" type="text" placeholder="ex: CartPanda">
+          </div>
+          <div class="field">
+            <label>Spreadsheet ID</label>
+            <input id="cfg-new-id" type="text" placeholder="ex: 1fACLK5vCR...">
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label>Abas (separadas por vírgula)</label>
+          <input id="cfg-new-sheets" type="text" placeholder="ex: Aba1, Aba2">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addSpreadsheet()">Adicionar planilha</button>
+      </div>
+    </div>
+    <div class="card" id="cfg-sheets-info">
+      <div class="card-title">Abas carregadas</div>
+      <div id="cfg-sheets-list"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────
+const CLAUDE_API = 'https://prodbase-api.produto-8dd.workers.dev/';
+let CLAUDE_KEY = localStorage.getItem('claudeKey') || '';
+let SHEET_ID = localStorage.getItem('sheetId') || '1fACLK5vCRjygBmLac9RP1jaDBJvHIyFh5O5syR59maI';
+let SHEET_NAMES = (localStorage.getItem('sheetNames') || 'AlphaRock Buygoods,Quiet Nerves Buygoods').split(',').map(s=>s.trim());
+
+// Multi-spreadsheet support
+let SPREADSHEETS = JSON.parse(localStorage.getItem('spreadsheets') || JSON.stringify([
+  { id: '1fACLK5vCRjygBmLac9RP1jaDBJvHIyFh5O5syR59maI', name: 'Principal', sheets: 'AlphaRock Buygoods,Quiet Nerves Buygoods' }
+]));
+
+// ── STATE ────────────────────────────────────────────────
+let allProducts = [];
+let sheets = [];
+let activeTab = 'all';
+let scriptPageCount = 0;
+let knowledgeBase = JSON.parse(localStorage.getItem('kb') || '[]');
+let chatHistories = { consulta: [], funil: [] };
+
+// ── PLATFORM DETECTION ───────────────────────────────────
+const PLATFORMS = ['buygoods','cartpanda','cartcandy','digistore','clickbank'];
+
+function detectPlatform(sheetName, row) {
+  // Extract just the tab name if it contains ›
+  const tabName = sheetName.includes(' › ') ? sheetName.split(' › ').pop() : sheetName;
+  const s = tabName.toLowerCase();
+  if (s.includes('clickbank') || s.includes('click bank')) return 'clickbank';
+  if (s.includes('digistore') || s.includes('digi store')) return 'digistore';
+  if (s.includes('cartpanda') || s.includes('cart panda') || s.includes('cartagda') || s.includes('carpanda')) return 'cartpanda';
+  if (s.includes('cartcandy') || s.includes('cart candy')) return 'cartcandy';
+  if (s.includes('buygoods') || s.includes('buy goods')) return 'buygoods';
+  // Fallback: check row data
+  const r = JSON.stringify(row).toLowerCase();
+  if (r.includes('clickbank')) return 'clickbank';
+  if (r.includes('digistore')) return 'digistore';
+  if (r.includes('cartpanda')) return 'cartpanda';
+  if (r.includes('buygoods')) return 'buygoods';
+  return 'buygoods';
+}
+
+function detectTipo(row) {
+  const vals = Object.values(row).join(' ').toLowerCase();
+  const code = (row['Buygoods Codename'] || row['Codename'] || row['SKU'] || row['Cartpanda SKU'] || row['Cartpanda Codename'] || '').toLowerCase();
+  const name = (row['Buygoods Name'] || row['Name'] || row['Product Name'] || row['Cartpanda Name'] || '').toLowerCase();
+  if (vals.includes('downsell') || code.match(/d\d+$/) || name.includes('downsell') || name.includes('last chance')) return 'downsell';
+  if (vals.includes('upsell') || code.match(/u\d+$/) || name.includes('upsell') || name.includes('upgrade')) return 'upsell';
+  return 'front';
+}
+
+function getTipoLabel(tipo) {
+  if (tipo === 'front') return 'Front-End';
+  if (tipo === 'upsell') return 'Backend · Upsell';
+  if (tipo === 'downsell') return 'Backend · Downsell';
+  return tipo;
+}
+
+function getProductFields(p) {
+  // Extract all possible field names across platforms
+  return {
+    name: p['Buygoods Name'] || p['Cartpanda Name'] || p['Name'] || p['Product Name'] || p['Nome'] || p._name || '',
+    codename: p['Buygoods Codename'] || p['Codename'] || p._id || '',
+    sku: p['Cartpanda SKU'] || p['SKU'] || p['Digistore SKU'] || p['Clickbank SKU'] || p['Buygoods Codename'] || p._id || '',
+    price: p['Price'] || p['Preço'] || p._price || '',
+    account: p['Buygoods Account_id'] || p['Account ID'] || p['Account'] || p._account || '',
+    funil: p['FUNIL'] || p['Funil'] || p._funil || '',
+    tipo: p._tipo || 'front',
+    platform: p._platform || 'buygoods',
+    sheet: p._sheet || ''
+  };
+}
+
+function getPlatformClass(p) {
+  const map = {buygoods:'p-buygoods',cartpanda:'p-cartpanda',cartcandy:'p-cartcandy',digistore:'p-digistore',clickbank:'p-clickbank'};
+  return map[p] || 'p-unknown';
+}
+
+// ── GOOGLE SHEETS ────────────────────────────────────────
+async function fetchSheet(sheetName) {
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+  const res = await fetch(url);
+  const text = await res.text();
+  const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/);
+  if (!match) throw new Error('Invalid response from sheet: ' + sheetName);
+  return JSON.parse(match[1]);
+}
+
+async function loadData() {
+  setSyncStatus('syncing', 'Carregando planilhas...');
+  allProducts = [];
+  sheets = [];
+  try {
+    for (const spreadsheet of SPREADSHEETS) {
+      const sheetNames = spreadsheet.sheets.split(',').map(s=>s.trim());
+      SHEET_ID = spreadsheet.id;
+      for (const sheetName of sheetNames) {
+      try {
+        const data = await fetchSheet(sheetName);
+        if (!data.table || !data.table.rows || !data.table.cols) continue;
+        const cols = data.table.cols.map(c => c.label || c.id);
+        const products = [];
+        for (const row of data.table.rows) {
+          if (!row.c) continue;
+          const obj = {};
+          cols.forEach((col, i) => {
+            const cell = row.c[i];
+            obj[col] = cell ? (cell.v !== null && cell.v !== undefined ? cell.v : (cell.f || '')) : '';
+          });
+          obj._sheet = sheetName;
+          obj._platform = detectPlatform(sheetName, obj);
+          obj._tipo = detectTipo(obj);
+          obj._id = obj['Buygoods Codename'] || obj['Codename'] || obj['Item Number'] || obj['Cartpanda SKU'] || obj['SKU'] || obj['ID'] || '';
+          obj._name = obj['Buygoods Name'] || obj['ClickBank Name'] || obj['Digistore Name'] || obj['Cartpanda Name'] || obj['Name'] || obj['Product Name'] || obj['Nome'] || '';
+          obj._price = obj['Price'] || obj['Preço'] || obj['Preco'] || '';
+          obj._funil = obj['FUNIL'] || obj['Funil'] || obj['Produto/Funil'] || obj['funnel'] || '';
+          obj._account = obj['Buygoods Account_id'] || obj['Nicname Accout'] || obj['Nicname Account'] || obj['Account ID'] || obj['Account'] || obj['Vendor'] || '';
+          if (obj._id || obj._name) products.push(obj);
+        }
+        sheets.push({ name: spreadsheet.name + ' › ' + sheetName, products });
+        allProducts = allProducts.concat(products);
+      } catch(e) { console.warn('Sheet error:', sheetName, e); }
+      }
+    }
+    setSyncStatus('online', `Conectado · ${allProducts.length} produtos · ${sheets.length} abas`);
+    renderDashboard();
+    renderBase();
+    renderPlatformTabs();
+    renderConfigSheets();
+  } catch(e) {
+    setSyncStatus('offline', 'Erro — verifique se a planilha está pública');
+    console.error(e);
+  }
+}
+
+// ── SYNC STATUS ──────────────────────────────────────────
+function setSyncStatus(state, msg) {
+  const dot = document.getElementById('sync-dot');
+  const label = document.getElementById('sync-label');
+  if(dot) dot.className = 'sync-dot'+(state==='syncing'?' syncing':state==='offline'?' offline':'');
+  if(label) label.textContent = msg;
+}
+
+// ── NAV ──────────────────────────────────────────────────
+function goTo(el) {
+  const page = el.dataset.page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  el.classList.add('active');
+  if(page==='scripts') initScripts();
+  if(page==='config') renderConfigPage();
+  if(page==='knowledge') renderKb();
+}
+
+// ── DASHBOARD ────────────────────────────────────────────
+function renderDashboard() {
+  document.getElementById('stat-total').textContent = allProducts.length;
+  document.getElementById('stat-bg').textContent = allProducts.filter(p=>p._platform==='buygoods').length;
+  document.getElementById('stat-cp').textContent = allProducts.filter(p=>p._platform==='cartpanda').length;
+  document.getElementById('stat-cc').textContent = allProducts.filter(p=>p._platform==='cartcandy').length;
+  document.getElementById('stat-ds').textContent = allProducts.filter(p=>['digistore','clickbank'].includes(p._platform)).length;
+  // Debug: log platform counts
+  const platforms = {};
+  allProducts.forEach(p => { platforms[p._platform] = (platforms[p._platform]||0)+1; });
+  console.log('Platform counts:', platforms);
+  console.log('Sample sheets:', [...new Set(allProducts.map(p=>p._sheet))].slice(0,10));
+
+  const el = document.getElementById('recent-list');
+  if (!allProducts.length) { el.innerHTML='<div class="empty"><div class="icon">📦</div><p>Nenhum produto carregado.</p></div>'; return; }
+  el.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Codename / ID</th><th>Nome</th><th>Plataforma</th><th>Tipo</th><th>Aba</th></tr></thead>
+    <tbody>${allProducts.slice(0,12).map(p=>`<tr>
+      <td class="mono">${p._id} <button class="copy-btn" onclick="cp('${p._id}')">copiar</button></td>
+      <td style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p._name}</td>
+      <td><span class="platform ${getPlatformClass(p._platform)}">${p._platform}</span></td>
+      <td><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${p._tipo}</span></td>
+      <td style="font-size:10px;color:var(--muted);font-family:var(--mono)">${p._sheet}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+// ── BASE ─────────────────────────────────────────────────
+function renderPlatformTabs() {
+  const el = document.getElementById('platform-tabs');
+  if(!el) return;
+  const platforms = ['all', ...new Set(allProducts.map(p=>p._platform))];
+  el.innerHTML = platforms.map(p=>`<div class="tab ${p===activeTab?'active':''}" onclick="setTab('${p}')">${p==='all'?'Todos':p}</div>`).join('');
+}
+
+function setTab(p) { activeTab=p; renderPlatformTabs(); renderBase(); }
+
+function renderBase() {
+  const q = (document.getElementById('search-q')?.value||'').toLowerCase();
+  const tipo = document.getElementById('search-tipo')?.value||'';
+  let list = activeTab==='all' ? allProducts : allProducts.filter(p=>p._platform===activeTab);
+  if(q) list = list.filter(p=>Object.values(p).some(v=>String(v).toLowerCase().includes(q)));
+  if(tipo) list = list.filter(p=>p._tipo===tipo);
+  const tbody = document.getElementById('base-tbody');
+  if(!list.length){tbody.innerHTML=`<tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--muted)">Nenhum produto encontrado.</td></tr>`;return;}
+  tbody.innerHTML = list.map(p=>{
+    const f = getProductFields(p);
+    const prodName = p._sheet ? p._sheet.split(' › ').pop().replace(/(CartPanda|Buygoods|BuyGoods|Clickbank|ClickBank|Digistore|DigiStore|Cartpanda)/gi,'').trim() : '';
+    const tipoStyle = f.tipo==='front' ? 'color:var(--blue)' : f.tipo==='upsell' ? 'color:var(--acc2)' : 'color:var(--red)';
+    return `<tr>
+      <td style="font-size:12px;font-weight:500">${prodName}</td>
+      <td style="font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${f.name}">${f.name||'—'}</td>
+      <td class="mono">${f.codename||'—'} ${f.codename?`<button class="copy-btn" onclick="cp('${f.codename}')">copiar</button>`:''}</td>
+      <td class="mono">${f.sku && f.sku!==f.codename ? f.sku+' <button class=\"copy-btn\" onclick=\"cp(\'' + f.sku + '\')\">copiar</button>' : '—'}</td>
+      <td style="font-family:var(--mono);font-size:10px;${tipoStyle}">${typeof getTipoLabel==='function'?getTipoLabel(f.tipo):f.tipo}</td>
+      <td><span class="platform ${getPlatformClass(f.platform)}">${f.platform}</span></td>
+      <td class="mono">${f.price||'—'}</td>
+      <td style="font-size:11px;color:var(--muted)">${f.funil||'—'}</td>
+      <td class="mono">${f.account||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── AI AGENTS ────────────────────────────────────────────
+function buildProductContext() {
+  if (!allProducts.length) return 'Nenhum produto carregado ainda.';
+  
+  // Group by platform for better context
+  const byPlatform = {};
+  allProducts.forEach(p => {
+    const platform = p._platform.toUpperCase();
+    if (!byPlatform[platform]) byPlatform[platform] = [];
+    byPlatform[platform].push(p);
+  });
+
+  let ctx = `RESUMO: ${allProducts.length} produtos em ${Object.keys(byPlatform).join(', ')}\n\n`;
+  
+  Object.entries(byPlatform).forEach(([platform, prods]) => {
+    ctx += `=== ${platform} (${prods.length} produtos) ===\n`;
+    prods.forEach(p => {
+      const id = p._id || p['Item Number'] || p['Buygoods Codename'] || p['Cartpanda SKU'] || '';
+      const name = p._name || p['ClickBank Name'] || p['Buygoods Name'] || p['Cartpanda Name'] || '';
+      const price = p._price || p['Price'] || '';
+      const funil = p._funil || p['Produto/Funil'] || p['FUNIL'] || '';
+      const account = p._account || p['Nicname Accout'] || p['Buygoods Account_id'] || '';
+      ctx += `${id} | ${name} | tipo:${p._tipo} | preço:${price} | funil:${funil} | account:${account}\n`;
+    });
+    ctx += '\n';
+  });
+  
+  return ctx;
+}
+
+function buildKbContext() {
+  if (!knowledgeBase.length) return '';
+  return '\n\nBASE DE CONHECIMENTO:\n' + knowledgeBase.map(e =>
+    `[${e.platform.toUpperCase()}][${e.type}] ${e.title}: ${e.content}`
+  ).join('\n');
+}
+
+function buildCodenamePatternContext() {
+  const existing = allProducts.map(p=>p._id).filter(Boolean).slice(0,50).join(', ');
+  return `\n\nPADRÃO DE CODENAMES EXISTENTES (use como referência):\n${existing}`;
+}
+
+const AGENT_SYSTEMS = {
+  consulta: `Você é o Agente de Consulta do ProdBase — um sistema de gestão de produtos para uma operação de marketing direto com múltiplas plataformas (BuyGoods, CartPanda, CartCandy, Digistore, ClickBank).
+
+Seu papel: responder perguntas sobre produtos, codenames, SKUs, plataformas, funis e páginas com base nos dados da planilha.
+
+DADOS DA BASE DE PRODUTOS:
+{PRODUCTS}
+{KB}
+
+Responda de forma direta e objetiva. Use tabelas quando listar múltiplos itens. Se não encontrar o produto, diga claramente. Responda sempre em português.`,
+
+  funil: `Você é o Agente de Funil do ProdBase — especialista em mapear briefings de funis de marketing direto para produtos cadastráveis em plataformas como BuyGoods, CartPanda, CartCandy, Digistore e ClickBank.
+
+Seu papel: receber o briefing de um novo funil e:
+1. Identificar cada produto/oferta descrita
+2. Verificar se já existe na base com codename similar
+3. Sugerir o codename correto para cada produto seguindo o padrão existente
+4. Listar o que precisa ser cadastrado como novo produto
+5. Indicar o tipo (upsell/downsell/landing) de cada um
+
+DADOS DA BASE ATUAL:
+{PRODUCTS}
+{CODENAME_PATTERN}
+{KB}
+
+Organize a resposta em tabela quando possível. Sempre indique: PRODUTO | CODENAME SUGERIDO | TIPO | AÇÃO (já existe / cadastrar novo). Responda em português.`
+};
+
+async function sendChat(agent) {
+  const inputEl = document.getElementById(`chat-${agent}-input`);
+  const sendBtn = document.getElementById(`chat-${agent}-send`);
+  const msg = inputEl.value.trim();
+  if (!msg) return;
+
+  // Reload key from storage every time
+  CLAUDE_KEY = localStorage.getItem('claudeKey') || CLAUDE_KEY;
+
+  if (!CLAUDE_KEY) {
+    appendMsg(agent, 'ai', '⚠️ Chave API não configurada. Vá em Configurações e salve sua chave da Anthropic.');
+    return;
+  }
+
+  appendMsg(agent, 'user', msg);
+  inputEl.value = '';
+  sendBtn.disabled = true;
+
+  const typingId = appendTyping(agent);
+
+  try {
+    const productCtx = buildProductContext();
+    const kbCtx = buildKbContext();
+    const patternCtx = buildCodenamePatternContext();
+
+    let system = AGENT_SYSTEMS[agent]
+      .replace('{PRODUCTS}', productCtx)
+      .replace('{KB}', kbCtx)
+      .replace('{CODENAME_PATTERN}', patternCtx);
+
+    chatHistories[agent].push({ role: 'user', content: msg });
+
+    const res = await fetch(CLAUDE_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 1000,
+        system,
+        messages: chatHistories[agent],
+        apiKey: CLAUDE_KEY
+      })
+    });
+
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'Erro ao obter resposta.';
+    chatHistories[agent].push({ role: 'assistant', content: reply });
+
+    removeTyping(typingId, agent);
+    appendMsg(agent, 'ai', reply);
+  } catch(e) {
+    removeTyping(typingId, agent);
+    appendMsg(agent, 'ai', '⚠️ Erro de conexão. Verifique sua internet e tente novamente.');
+    console.error(e);
+  }
+  sendBtn.disabled = false;
+}
+
+function appendMsg(agent, role, text) {
+  const container = document.getElementById(`chat-${agent}-msgs`);
+  const div = document.createElement('div');
+  div.className = `msg msg-${role}`;
+  const formatted = role === 'ai' ? formatAiMsg(text) : escHtml(text).replace(/\n/g,'<br>');
+  div.innerHTML = `<div class="msg-avatar">${role==='user'?'👤':'🤖'}</div><div class="msg-bubble">${formatted}</div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function formatAiMsg(text) {
+  // Convert markdown-ish to HTML
+  let t = escHtml(text);
+  // Tables
+  t = t.replace(/\|(.+)\|/g, (match) => {
+    const cells = match.split('|').filter(c=>c.trim());
+    return '<tr>'+cells.map(c=>`<td>${c.trim()}</td>`).join('')+'</tr>';
+  });
+  if (t.includes('<tr>')) {
+    t = '<table>' + t + '</table>';
+  }
+  // Code blocks
+  t = t.replace(/```([\s\S]*?)```/g, '<pre>$1</pre>');
+  // Bold
+  t = t.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  // Line breaks
+  t = t.replace(/\n/g, '<br>');
+  return t;
+}
+
+function appendTyping(agent) {
+  const id = 'typing-'+Date.now();
+  const container = document.getElementById(`chat-${agent}-msgs`);
+  const div = document.createElement('div');
+  div.className = 'msg msg-ai'; div.id = id;
+  div.innerHTML = `<div class="msg-avatar">🤖</div><div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return id;
+}
+
+function removeTyping(id, agent) {
+  const el = document.getElementById(id);
+  if(el) el.remove();
+}
+
+function chatKey(e, agent) {
+  if(e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendChat(agent); }
+}
+
+function fillChat(agent, text) {
+  document.getElementById(`chat-${agent}-input`).value = text;
+  document.querySelector(`[data-page="agent-${agent}"]`).click();
+}
+
+// ── KNOWLEDGE BASE ───────────────────────────────────────
+async function addKbEntry() {
+  const title = document.getElementById('kb-title').value.trim();
+  const content = document.getElementById('kb-content').value.trim();
+  const platform = document.getElementById('kb-platform').value;
+  const type = document.getElementById('kb-type').value;
+  if(!title||!content){showToast('Preencha título e conteúdo.',true);return;}
+  knowledgeBase.unshift({id:Date.now(),title,content,platform,type});
+  localStorage.setItem('kb',JSON.stringify(knowledgeBase));
+  document.getElementById('kb-title').value='';
+  document.getElementById('kb-content').value='';
+  renderKb();
+  showToast('Entrada salva! Os agentes já têm acesso a esse contexto.');
+}
+
+function removeKb(id) {
+  knowledgeBase = knowledgeBase.filter(e=>e.id!==id);
+  localStorage.setItem('kb',JSON.stringify(knowledgeBase));
+  renderKb();
+}
+
+function renderKb() {
+  const el = document.getElementById('kb-list');
+  if(!knowledgeBase.length){el.innerHTML='<div class="empty"><div class="icon">📚</div><p>Nenhuma entrada ainda.<br>Adicione regras, padrões e contexto para os agentes.</p></div>';return;}
+  el.innerHTML = knowledgeBase.map(e=>`
+    <div class="kb-entry">
+      <div class="kb-entry-content">
+        <div class="kb-entry-title">${escHtml(e.title)}</div>
+        <div style="margin:4px 0 6px">
+          <span class="kb-platform-tag">${e.platform}</span>
+          <span class="kb-platform-tag">${e.type}</span>
+        </div>
+        <div class="kb-entry-text">${escHtml(e.content)}</div>
+      </div>
+      <button class="btn btn-danger" onclick="removeKb(${e.id})">×</button>
+    </div>`).join('');
+}
+
+// ── SCRIPTS ──────────────────────────────────────────────
+function initScripts() {
+  if(!document.getElementById('sc-pages').children.length){
+    addScriptPage('landing');
+    addScriptPage('upsell');
+  }
+}
+
+function addScriptPage(tipo='upsell') {
+  scriptPageCount++;
+  const id = scriptPageCount;
+  const bgProds = allProducts.filter(p=>p._platform==='buygoods');
+  const opts = bgProds.map(p=>`<option value="${p._id}">[${p._tipo}] ${p._id} — ${p._name}</option>`).join('');
+  const div = document.createElement('div');
+  div.className='page-card'; div.id='scp-'+id;
+  div.innerHTML=`
+    <div class="pc-grid">
+      <div class="field"><label>Tipo</label>
+        <select style="background:var(--s3)">
+          <option value="landing" ${tipo==='landing'?'selected':''}>Landing</option>
+          <option value="upsell" ${tipo==='upsell'?'selected':''}>Upsell</option>
+          <option value="downsell" ${tipo==='downsell'?'selected':''}>Downsell</option>
+        </select></div>
+      <div class="field"><label>URL da página</label>
+        <input type="text" placeholder="https://bg.site.com/pagina/" style="background:var(--s3)"></div>
+      <button class="btn btn-danger" style="margin-bottom:1px" onclick="document.getElementById('scp-${id}').remove()">×</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Codenames manuais</div>
+      <div style="flex:1;height:1px;background:var(--b1)"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <input id="scp-${id}-manual" type="text" placeholder="ex: pre12u3, xel3u2 (vários separados por vírgula)" style="background:var(--s3);font-family:var(--mono);font-size:11px;flex:1" onkeydown="if(event.key==='Enter'){addManualCodename(${id});event.preventDefault()}">
+      <button class="btn btn-secondary btn-sm" onclick="addManualCodename(${id})">+</button>
+    </div>
+    <div id="scp-${id}-tags" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;min-height:16px"></div>
+    <div style="display:flex;gap:8px;margin-bottom:6px;align-items:center">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Ou selecionar da base</div>
+      <div style="flex:1;height:1px;background:var(--b1)"></div>
+    </div>
+    <select multiple style="background:var(--s3);height:75px;font-size:11px" id="scp-${id}-select">${opts||'<option disabled>Carregando...</option>'}</select>`;
+  document.getElementById('sc-pages').appendChild(div);
+}
+
+function addManualCodename(pageId) {
+  const input = document.getElementById('scp-'+pageId+'-manual');
+  const val = input.value.trim();
+  if (!val) return;
+  const codes = val.split(',').map(s=>s.trim()).filter(Boolean);
+  const tagsEl = document.getElementById('scp-'+pageId+'-tags');
+  codes.forEach(code => {
+    if (tagsEl.querySelector('[data-code="'+code+'"]')) return;
+    const tag = document.createElement('span');
+    tag.dataset.code = code;
+    tag.style.cssText = 'background:var(--s3);border:1px solid var(--b2);border-radius:5px;padding:3px 10px;font-family:var(--mono);font-size:11px;color:var(--acc2);display:inline-flex;align-items:center;gap:6px';
+    tag.innerHTML = code+' <span onclick="this.parentElement.remove()" style="color:var(--muted);cursor:pointer;font-size:14px;line-height:1">×</span>';
+    tagsEl.appendChild(tag);
+  });
+  input.value = '';
+}
+
+function generateScripts() {
+  const accountId = document.getElementById('sc-account').value.trim();
+  const token = document.getElementById('sc-token').value.trim();
+  if(!accountId||!token){showToast('Preencha Account ID e Token.',true);return;}
+  const pageEls = document.querySelectorAll('[id^="scp-"]');
+  const pagesRaw = [];
+  const pages = Array.from(pageEls).map(el=>{
+    const sels=el.querySelectorAll('select');
+    const inp=el.querySelector('input');
+    const tagsEl = el.querySelector('[id$="-tags"]');
+    const manualCodes = tagsEl ? Array.from(tagsEl.querySelectorAll('[data-code]')).map(t=>t.dataset.code) : [];
+    const selectEl = el.querySelector('[id$="-select"]');
+    const selectedCodes = selectEl ? Array.from(selectEl.selectedOptions).map(o=>o.value) : [];
+    const allCodes = [...new Set([...manualCodes, ...selectedCodes])];
+    return{tipo:sels[0].value,url:inp.value.trim(),prods:allCodes};
+  }).filter(p=>p.url);
+  if(!pages.length){showToast('Adicione ao menos uma página.',true);return;}
+  let html='';
+  pages.forEach((page,idx)=>{
+    const isLanding=page.tipo==='landing';
+    const nextUrl=pages[idx+1]?.url||'';
+    const redirect=nextUrl?b64(nextUrl):'';
+    const prodCodes=page.prods.join(',');
+    const baseUrl=isLanding?'https://buygoods.com/secure/checkout.html':'https://buygoods.com/secure/upsell/';
+    const tracking=`<!-- TRACKING — colar no <head> -->
+<script>
+var mysrc = "https://tracking.buygoods.com/track/?a=${accountId}&firstcookie=0"
+  +"&tracking_redirect=&referrer="+encodeURIComponent(document.referrer)
+  +"&sessid2="+ReadCookie('sessid2')
+  +"&product=${prodCodes}"
+  +"&vid1=&vid2=&vid3=&caller_url="+encodeURIComponent(window.location.href);
+if(typeof add_to_cart !== 'undefined'){mysrc=mysrc+'&add_to_cart='+add_to_cart;}
+var newScript=document.createElement('script');
+newScript.type='text/javascript';newScript.defer=true;newScript.src=mysrc;
+var s=document.getElementsByTagName('script')[0];s.parentNode.insertBefore(newScript,s);
+function ReadCookie(name){name+='=';var parts=document.cookie.split(/;\\s*/);
+for(var i=0;i<parts.length;i++){var part=parts[i];
+if(part.indexOf(name)==0)return part.substring(name.length)}return '';}
+<\/script>
+
+<!-- IFRAME — colar antes do </body> -->
+<script type="text/javascript">
+${isLanding
+  ?`setTimeout(function(){\n  var i=document.createElement("iframe");\n  i.async=true;i.style="display:none";\n  i.setAttribute("src","https://buygoods.com/affiliates/go/conversion/iframe/bg?a=${accountId}&t=${token}&s="+ReadCookie('sessid2'));\n  document.body.appendChild(i);\n},1000);`
+  :`var i=document.createElement("iframe"),oid=new URLSearchParams(window.location.search);\ni.async=true;i.style="display:none";\ni.setAttribute("src","https://buygoods.com/affiliates/go/conversion/iframe/bg?a=${accountId}&t=${token}&conversion=1&s="+ReadCookie('sessid2')+"&o="+oid.get('order_id_global')+"&ut="+oid.get('token'));\ndocument.body.appendChild(i);`}
+<\/script>
+
+<!-- DISCLAIMER — colar no body -->
+<span id="disclaimer"></span>
+<script src="https://display.buygoods.com/v1/disclaimer?id=disclaimer&account_id=${accountId}"><\/script>`;
+    const links=(page.prods.length
+      ?page.prods.map(code=>{const prod=allProducts.find(p=>p._id===code);return(prod?prod._name:code)+'\n'+baseUrl+'?account_id='+accountId+'&product_codename='+code+'&redirect='+redirect;}).join('\n\n')
+      :'(nenhum produto selecionado)')
+      +(isLanding?'':'\n\nNo Thank You\n'+(nextUrl||'[URL da próxima página]'));
+    const tid='sco'+idx;
+    html+=`<div style="background:var(--s1);border:1px solid var(--b1);border-radius:10px;overflow:hidden;margin-bottom:1rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--s2);border-bottom:1px solid var(--b1);flex-wrap:wrap;gap:8px">
+        <span style="font-family:var(--mono);font-size:11px"><span style="background:var(--b2);padding:2px 8px;border-radius:4px;font-size:10px">${page.tipo}</span> &nbsp;${page.url}</span>
+        <div style="display:flex;gap:5px">
+          <button class="otab active" onclick="st('${tid}','t',this)">Tracking + Iframe</button>
+          <button class="otab" onclick="st('${tid}','l',this)">Buy Links</button>
+        </div>
+      </div>
+      <div style="padding:14px">
+        <div id="${tid}-t"><button class="copy-btn" style="float:right" onclick="cp(document.getElementById('${tid}-tpre').innerText)">copiar tudo</button><div class="script-block" id="${tid}-tpre">${esc(tracking)}</div></div>
+        <div id="${tid}-l" style="display:none"><button class="copy-btn" style="float:right" onclick="cp(document.getElementById('${tid}-lpre').innerText)">copiar tudo</button><div class="script-block" id="${tid}-lpre">${esc(links)}</div>${redirect?`<div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px">Base64: <span style="color:var(--acc2)">${redirect}</span></div>`:''}</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('sc-output').innerHTML=html;
+}
+
+function st(tid,tab,btn){
+  document.getElementById(tid+'-t').style.display=tab==='t'?'block':'none';
+  document.getElementById(tid+'-l').style.display=tab==='l'?'block':'none';
+  btn.closest('div').querySelectorAll('.otab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── CONFIG ────────────────────────────────────────────────
+function renderConfigPage() {
+  const keyEl = document.getElementById('cfg-claude-key');
+  if(keyEl && CLAUDE_KEY) keyEl.placeholder = 'Chave salva ✓';
+  const statusEl = document.getElementById('key-status');
+  if(statusEl) statusEl.textContent = CLAUDE_KEY ? '✓ ' + CLAUDE_KEY.substring(0,12) + '...' + CLAUDE_KEY.slice(-4) : 'Nenhuma chave salva';
+  if(statusEl) statusEl.style.color = CLAUDE_KEY ? 'var(--green)' : 'var(--muted)';
+  renderSpreadsheetsList();
+  renderConfigSheets();
+}
+
+function renderSpreadsheetsList() {
+  const el = document.getElementById('spreadsheets-list');
+  if (!el) return;
+  if (!SPREADSHEETS.length) { el.innerHTML = '<p style="font-size:12px;color:var(--muted);margin-bottom:10px">Nenhuma planilha cadastrada.</p>'; return; }
+  el.innerHTML = SPREADSHEETS.map((s, i) => `
+    <div style="background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">${s.name}</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:3px">${s.id.substring(0,20)}...</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--acc2)">${s.sheets}</div>
+      </div>
+      <button class="btn btn-danger" onclick="removeSpreadsheet(${i})">×</button>
+    </div>`).join('');
+}
+
+function addSpreadsheet() {
+  const name = document.getElementById('cfg-new-name').value.trim();
+  const id = document.getElementById('cfg-new-id').value.trim();
+  const sheets = document.getElementById('cfg-new-sheets').value.trim();
+  if (!name || !id || !sheets) { showToast('Preencha todos os campos.', true); return; }
+  SPREADSHEETS.push({ id, name, sheets });
+  localStorage.setItem('spreadsheets', JSON.stringify(SPREADSHEETS));
+  document.getElementById('cfg-new-name').value = '';
+  document.getElementById('cfg-new-id').value = '';
+  document.getElementById('cfg-new-sheets').value = '';
+  renderSpreadsheetsList();
+  loadData();
+  showToast('Planilha adicionada!');
+}
+
+function removeSpreadsheet(idx) {
+  SPREADSHEETS.splice(idx, 1);
+  localStorage.setItem('spreadsheets', JSON.stringify(SPREADSHEETS));
+  renderSpreadsheetsList();
+  loadData();
+  showToast('Planilha removida.');
+}
+
+function saveClaudeKey() {
+  const val = document.getElementById('cfg-claude-key').value.trim();
+  if(!val){showToast('Cole sua chave antes de salvar.',true);return;}
+  if(!val.startsWith('sk-ant-')){showToast('Chave inválida. Deve começar com sk-ant-',true);return;}
+  CLAUDE_KEY = val;
+  localStorage.setItem('claudeKey', val);
+  document.getElementById('cfg-claude-key').value = '';
+  document.getElementById('cfg-claude-key').placeholder = 'Chave salva ✓';
+  document.getElementById('key-status').textContent = '✓ ' + val.substring(0,12) + '...' + val.slice(-4);
+  document.getElementById('key-status').style.color = 'var(--green)';
+  showToast('Chave salva! Os agentes estão prontos.');
+}
+
+function renderConfigSheets() {
+  const el = document.getElementById('cfg-sheets-list');
+  if(!el) return;
+  if(!sheets.length){el.innerHTML='<p style="font-size:12px;color:var(--muted)">Nenhuma aba carregada ainda.</p>';return;}
+  el.innerHTML=`<div class="table-wrap"><table>
+    <thead><tr><th>Aba</th><th>Produtos</th><th>Plataformas</th></tr></thead>
+    <tbody>${sheets.map(s=>{
+      const platforms=[...new Set(s.products.map(p=>p._platform))];
+      return`<tr><td>${s.name}</td><td class="mono">${s.products.length}</td><td>${platforms.map(p=>`<span class="platform ${getPlatformClass(p)}">${p}</span>`).join(' ')}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function saveConfig() {
+  loadData();
+  showToast('Reconectando...');
+}
+
+// ── UTILS ────────────────────────────────────────────────
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function b64(url){try{return btoa(unescape(encodeURIComponent(url)))}catch{return btoa(url)}}
+function cp(text){navigator.clipboard.writeText(text).then(()=>showToast('Copiado!'))}
+function showToast(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.borderColor=err?'var(--red)':'var(--green)';t.style.color=err?'var(--red)':'var(--green)';
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+loadData();
+
+let _cbProducts = [];
+
+
+// ── CHECKOUT PLATFORM SWITCHER ────────────────────────────
+function switchCkPlatform(platform, btn) {
+  ['buygoods','clickbank','cartpanda','digistore'].forEach(p => {
+    const el = document.getElementById('ck-platform-'+p);
+    if (el) el.style.display = p === platform ? 'block' : 'none';
+  });
+  btn.closest('div').querySelectorAll('.otab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── PRODUCT SEARCH FOR CHECKOUT ──────────────────────────
+function searchCkProduct(platform, inputId, resultsId) {
+  const q = document.getElementById(inputId)?.value.toLowerCase();
+  const el = document.getElementById(resultsId);
+  if (!q || q.length < 2) { if(el) el.innerHTML = ''; return; }
+  const filtered = allProducts
+    .filter(p => p._platform === platform)
+    .filter(p => Object.values(p).some(v => String(v).toLowerCase().includes(q)))
+    .slice(0, 8);
+  if (!filtered.length) { el.innerHTML = '<p style="font-size:11px;color:var(--muted)">Nenhum produto encontrado.</p>'; return; }
+  el.innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+    filtered.map(p => {
+      const id = p._id || '';
+      const name = p._name || '';
+      return `<button class="copy-btn" style="padding:4px 10px" onclick="selectCkProduct('${platform}','${id}','${name.replace(/'/g,'').substring(0,30)}','${inputId}')">${id} — ${name.substring(0,25)}</button>`;
+    }).join('') + '</div>';
+}
+
+function selectCkProduct(platform, id, name, inputId) {
+  document.getElementById(inputId).value = id;
+  const resultsId = inputId.replace(/-search$|-sku$|-id$|-codename$/, '') + '-results';
+  const el = document.getElementById(resultsId);
+  if (el) el.innerHTML = `<span style="font-family:var(--mono);font-size:11px;color:var(--green)">✓ ${id} — ${name}</span>`;
+}
+
+// ── BUYGOODS LINKS ────────────────────────────────────────
+function genBuyGoodsLinks() {
+  const account = document.getElementById('ck-bg-account').value.trim();
+  const codename = document.getElementById('ck-bg-codename').value.trim();
+  const redirect = document.getElementById('ck-bg-redirect').value.trim();
+  if (!account || !codename) { showToast('Preencha Account ID e Codename.', true); return; }
+  const b64redirect = redirect ? b64(redirect) : '';
+  const links = [
+    { label: 'Checkout (landing)', url: `https://buygoods.com/secure/checkout.html?account_id=${account}&product_codename=${codename}${b64redirect?'&redirect='+b64redirect:''}` },
+    { label: 'Upsell', url: `https://buygoods.com/secure/upsell/?account_id=${account}&product_codename=${codename}${b64redirect?'&redirect='+b64redirect:''}` },
+  ];
+  renderCkLinks('ck-bg-output', links);
+}
+
+// ── CLICKBANK LINKS ───────────────────────────────────────
+function addCbProduct() {
+  const search = document.getElementById('ck-cb-item-search').value.trim();
+  const manual = document.getElementById('ck-cb-item-manual').value.trim();
+  const itemNumber = manual || search;
+  if (!itemNumber) { showToast('Digite ou selecione um Item Number.', true); return; }
+  
+  // Find product name from base
+  const prod = allProducts.find(p => p._id === itemNumber || p['Item Number'] === itemNumber);
+  const name = prod ? prod._name : itemNumber;
+  
+  _cbProducts.push({ itemNumber, name });
+  renderCbProductsList();
+  document.getElementById('ck-cb-item-search').value = '';
+  document.getElementById('ck-cb-item-manual').value = '';
+  document.getElementById('ck-cb-item-results').innerHTML = '';
+}
+
+function removeCbProduct(idx) {
+  _cbProducts.splice(idx, 1);
+  renderCbProductsList();
+}
+
+function renderCbProductsList() {
+  const el = document.getElementById('ck-cb-products-list');
+  if (!_cbProducts.length) { el.innerHTML = '<p style="font-size:11px;color:var(--muted)">Nenhum produto adicionado.</p>'; return; }
+  el.innerHTML = _cbProducts.map((p, i) => `
+    <div style="background:var(--s2);border:1px solid var(--b1);border-radius:7px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--acc2)">${p.itemNumber}</span>
+        <span style="font-size:11px;color:var(--muted);margin-left:8px">${p.name}</span>
+        ${i === 0 ? '<span style="font-family:var(--mono);font-size:9px;background:rgba(91,196,255,.1);color:var(--blue);padding:2px 7px;border-radius:3px;margin-left:6px">PRINCIPAL</span>' : ''}
+      </div>
+      <button class="btn btn-danger" onclick="removeCbProduct(${i})">×</button>
+    </div>`).join('');
+}
+
+function genClickBankLinks() {
+  const account = document.getElementById('ck-cb-account').value.trim();
+  const template = document.getElementById('ck-cb-template').value.trim();
+  const cbfid = document.getElementById('ck-cb-cbfid').value.trim();
+  const param = document.getElementById('ck-cb-param').value.trim();
+  const isSubscription = document.getElementById('ck-cb-subscription').value === 'yes';
+
+  if (!account) { showToast('Digite o nickname da loja.', true); return; }
+  if (!_cbProducts.length) { showToast('Adicione ao menos um produto.', true); return; }
+
+  const mainProduct = _cbProducts[0];
+  const cheapestProduct = _cbProducts.length > 1
+    ? _cbProducts.reduce((a, b) => {
+        const pa = allProducts.find(p=>p._id===a.itemNumber);
+        const pb = allProducts.find(p=>p._id===b.itemNumber);
+        const priceA = parseFloat(pa?._price)||999;
+        const priceB = parseFloat(pb?._price)||999;
+        return priceA < priceB ? a : b;
+      })
+    : mainProduct;
+
+  const base = `https://${account}.pay.clickbank.net/`;
+  const links = [];
+
+  // Front-end checkout (with template)
+  let frontUrl = `${base}?cbitems=${mainProduct.itemNumber}`;
+  if (template) frontUrl += `&template=${template}`;
+  if (cbfid) frontUrl += `&cbfid=${cbfid}`;
+  if (param) frontUrl += `&param=${param}`;
+  links.push({ label: 'Front-End — Link de vendas (checkout)', url: frontUrl });
+
+  // Upsell Accept
+  if (!isSubscription) {
+    links.push({ label: 'Upsell — Link Comprar (Accept)', url: `${base}?cbitems=${mainProduct.itemNumber}&cbur=a` });
+  } else {
+    links.push({ label: 'Subscription — Accept', url: `${base}?cbitems=${mainProduct.itemNumber}&cbur=a&cbrblaccpt=true` });
+  }
+
+  // Upsell Decline / No Thank You
+  if (!isSubscription) {
+    links.push({ label: 'Upsell — No Thank You (Decline)', url: `${base}?cbitems=${cheapestProduct.itemNumber}&cbur=d` });
+  } else {
+    links.push({ label: 'Subscription — Decline', url: `${base}?cbitems=${cheapestProduct.itemNumber}&cbur=d&cbrblaccpt=false` });
+  }
+
+  // If multiple products, show all upsell accepts
+  if (_cbProducts.length > 1) {
+    _cbProducts.slice(1).forEach((p, i) => {
+      links.push({ label: `Produto ${i+2} — ${p.name} (Accept)`, url: `${base}?cbitems=${p.itemNumber}&cbur=a` });
+    });
+  }
+
+  renderCkLinks('ck-cb-output', links);
+}
+
+// ── CARTPANDA LINKS ───────────────────────────────────────
+function genCartPandaLinks() {
+  const domain = document.getElementById('ck-cp-domain').value.trim();
+  const sku = document.getElementById('ck-cp-sku').value.trim();
+  if (!domain || !sku) { showToast('Preencha domínio e SKU.', true); return; }
+  const links = [
+    { label: 'Checkout CartPanda', url: `https://${domain}/products/${sku}` },
+    { label: 'Checkout com upsell', url: `https://${domain}/products/${sku}?upsell=true` },
+  ];
+  renderCkLinks('ck-cp-output', links);
+}
+
+// ── DIGISTORE LINKS ───────────────────────────────────────
+function genDigistoreLinks() {
+  const productId = document.getElementById('ck-ds-id').value.trim();
+  const affiliate = document.getElementById('ck-ds-affiliate').value.trim();
+  if (!productId) { showToast('Digite o Product ID.', true); return; }
+  const links = [
+    { label: 'Link de compra Digistore', url: `https://www.digistore24.com/product/${productId}${affiliate?'?ref='+affiliate:''}` },
+    { label: 'Link de afiliado', url: `https://www.digistore24.com/redir/${productId}/${affiliate||'AFILIADO'}` },
+  ];
+  renderCkLinks('ck-ds-output', links);
+}
+
+// ── RENDER LINKS ──────────────────────────────────────────
+function renderCkLinks(outputId, links) {
+  const el = document.getElementById(outputId);
+  if (!el) return;
+  el.innerHTML = links.map(l => `
+    <div class="card" style="margin-bottom:8px;padding:12px 14px">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">${l.label}</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--acc2);flex:1;word-break:break-all;line-height:1.5">${l.url}</div>
+        <button class="copy-btn" style="flex-shrink:0" onclick="cp('${l.url.replace(/'/g,"\'").replace(/"/g,'&quot;')}')">copiar</button>
+      </div>
+    </div>`).join('');
+}
+
+// ── SCRIPT EXPORT ────────────────────────────────────────
+function buildScriptDocument() {
+  const data = window._lastScriptData;
+  if (!data) return '';
+  const { accountId, token, pages } = data;
+  const sep = '_'.repeat(133);
+  let doc = '';
+
+  pages.forEach((page, idx) => {
+    const isLanding = page.tipo === 'landing';
+    const nextUrl = pages[idx + 1]?.url || '';
+    const redirect = nextUrl ? b64(nextUrl) : '';
+    const prodCodes = page.prods.join(',');
+    const baseUrl = isLanding ? 'https://buygoods.com/secure/checkout.html' : 'https://buygoods.com/secure/upsell/';
+
+    const tracking = `<script>var mysrc = "https://tracking.buygoods.com/track/?a=${accountId}&firstcookie=0"+"&tracking_redirect=&referrer="+encodeURIComponent(document.referrer)+"&sessid2="+ReadCookie('sessid2')+"&product=${prodCodes}&vid1=&vid2=&vid3=&caller_url="+encodeURIComponent(window.location.href); if(typeof add_to_cart !== 'undefined') { mysrc = mysrc+'&add_to_cart='+add_to_cart; } var newScript = document.createElement('script'); newScript.type = 'text/javascript'; newScript.defer = true; newScript.src = mysrc; var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(newScript, s); function ReadCookie(name){name += '='; var parts = document.cookie.split(/;\s*/);for (var i = 0; i < parts.length; i++) {var part = parts[i]; if (part.indexOf(name) == 0) return part.substring(name.length)} return '';}<\/script>`;
+
+    const iframe = isLanding
+      ? `<script type="text/javascript">setTimeout(function () {var i = document.createElement("iframe"),oid = new URLSearchParams(window.location.search);i.async = true;i.style="display:none";i.setAttribute("src", "https://buygoods.com/affiliates/go/conversion/iframe/bg?a=${accountId}&t=${token}&s="+ReadCookie('sessid2'));document.body.appendChild(i);}, 1000);<\/script>`
+      : `<script type="text/javascript">var i = document.createElement("iframe"),oid = new URLSearchParams(window.location.search);i.async = true;i.style="display:none";i.setAttribute("src", "https://buygoods.com/affiliates/go/conversion/iframe/bg?a=${accountId}&t=${token}&conversion=1&s="+ReadCookie('sessid2')+"&o="+oid.get('order_id_global')+"&ut="+oid.get('token'));document.body.appendChild(i);<\/script>`;
+
+    const disclaimer = `<span id=disclaimer></span>\n<script src="https://display.buygoods.com/v1/disclaimer?id=disclaimer&account_id=${accountId}"><\/script>`;
+
+    // Section header
+    const pageLabel = page.url ? `Tracking and Iframe and buy links for (${page.url})` : `${page.tipo} page`;
+    doc += `${sep}\n${pageLabel}\n\n(Tracking)\n\n${tracking}\n\n${iframe}\n\n`;
+
+    // Buy links
+    page.prods.forEach(code => {
+      const prod = allProducts.find(p => p._id === code);
+      const label = prod ? prod._name : code;
+      const url = `${baseUrl}?account_id=${accountId}&product_codename=${code}` + (redirect ? `&redirect=${redirect}` : '');
+      doc += `${label}\n\n${url}\n\n`;
+    });
+
+    if (!isLanding) {
+      doc += `No Thank you\n\n${nextUrl || '[URL da próxima página]'}\n`;
+    }
+
+    doc += `\n`;
+  });
+
+  return doc;
+}
+
+function exportScriptsCopy() {
+  const doc = buildScriptDocument();
+  if (!doc) { showToast('Gere os scripts primeiro.', true); return; }
+  navigator.clipboard.writeText(doc).then(() => showToast('Documento copiado!'));
+}
+
+function exportScriptsTxt() {
+  const doc = buildScriptDocument();
+  if (!doc) { showToast('Gere os scripts primeiro.', true); return; }
+  const accountId = window._lastScriptData?.accountId || 'funil';
+  const blob = new Blob([doc], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `scripts-${accountId}-${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Arquivo baixado!');
+}
+
+// ── SCRIPT TABS ──────────────────────────────────────────
+function switchScriptTab(tab, btn) {
+  document.getElementById('sc-tab-buygoods').style.display = tab === 'buygoods' ? 'block' : 'none';
+  document.getElementById('sc-tab-checkout').style.display = tab === 'checkout' ? 'block' : 'none';
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── CHECKOUT LINKS ────────────────────────────────────────
+function searchCheckoutProduct() {
+  const q = document.getElementById('ck-product').value.toLowerCase();
+  const platform = document.getElementById('ck-platform').value;
+  const el = document.getElementById('ck-product-results');
+  if (!q || q.length < 2) { el.innerHTML = ''; return; }
+  
+  const filtered = allProducts
+    .filter(p => p._platform === platform)
+    .filter(p => Object.values(p).some(v => String(v).toLowerCase().includes(q)))
+    .slice(0, 8);
+  
+  if (!filtered.length) { el.innerHTML = '<p style="font-size:12px;color:var(--muted)">Nenhum produto encontrado.</p>'; return; }
+  
+  el.innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap">' + filtered.map(p => {
+    const f = getProductFields(p);
+    return `<button class="copy-btn" style="padding:5px 12px" onclick="selectCheckoutProduct('${f.codename}','${f.name.replace(/'/g,"")}','${f.account}')">${f.codename} — ${f.name.substring(0,30)}</button>`;
+  }).join('') + '</div>';
+}
+
+function selectCheckoutProduct(codename, name, account) {
+  document.getElementById('ck-product').value = codename + ' — ' + name;
+  document.getElementById('ck-product-results').innerHTML = '';
+  document.getElementById('ck-fields').dataset.codename = codename;
+  document.getElementById('ck-fields').dataset.account = account;
+  updateCheckoutFields();
+}
+
+function updateCheckoutFields() {
+  const platform = document.getElementById('ck-platform').value;
+  const el = document.getElementById('ck-fields');
+  
+  const templates = {
+    buygoods: `<div class="form-grid" style="margin-bottom:10px">
+      <div class="field"><label>Redirect URL (após compra)</label><input id="ck-redirect" type="text" placeholder="https://..."></div>
+    </div>`,
+    cartpanda: `<div class="form-grid" style="margin-bottom:10px">
+      <div class="field"><label>Domínio da loja CartPanda</label><input id="ck-domain" type="text" placeholder="ex: minhaloja.cartpanda.com.br"></div>
+    </div>`,
+    clickbank: `<div class="form-grid" style="margin-bottom:10px">
+      <div class="field"><label>Vendor ID (seu ID no Clickbank)</label><input id="ck-vendor" type="text" placeholder="ex: vendor123"></div>
+    </div>`,
+    digistore: `<div class="form-grid" style="margin-bottom:10px">
+      <div class="field"><label>Product ID Digistore</label><input id="ck-ds-product" type="text" placeholder="ex: 12345"></div>
+    </div>`
+  };
+  
+  el.innerHTML = templates[platform] || '';
+}
+
+function generateCheckoutLink() {
+  const platform = document.getElementById('ck-platform').value;
+  const fields = document.getElementById('ck-fields');
+  const codename = fields.dataset.codename || '';
+  const account = fields.dataset.account || '';
+  const affiliate = document.getElementById('ck-affiliate').value.trim();
+  const el = document.getElementById('ck-output');
+  
+  let links = [];
+  
+  if (platform === 'buygoods') {
+    const redirect = document.getElementById('ck-redirect')?.value.trim() || '';
+    const b64 = redirect ? btoa(unescape(encodeURIComponent(redirect))) : '';
+    const base = `https://buygoods.com/secure/checkout.html?account_id=${account}&product_codename=${codename}`;
+    links.push({ label: 'Link de checkout', url: base + (b64 ? `&redirect=${b64}` : '') });
+    links.push({ label: 'Upsell link', url: `https://buygoods.com/secure/upsell/?account_id=${account}&product_codename=${codename}` + (b64 ? `&redirect=${b64}` : '') });
+  } else if (platform === 'cartpanda') {
+    const domain = document.getElementById('ck-domain')?.value.trim() || '';
+    links.push({ label: 'Link de checkout CartPanda', url: `https://${domain}/products/${codename}` + (affiliate ? `?ref=${affiliate}` : '') });
+  } else if (platform === 'clickbank') {
+    const vendor = document.getElementById('ck-vendor')?.value.trim() || '';
+    links.push({ label: 'HopLink ClickBank', url: `https://${affiliate||'AFILIADO'}.${vendor}.hop.clickbank.net` });
+    links.push({ label: 'Link direto', url: `https://www.clickbank.com/buy/${vendor}/${codename}` });
+  } else if (platform === 'digistore') {
+    const dsProduct = document.getElementById('ck-ds-product')?.value.trim() || codename;
+    links.push({ label: 'Link de compra Digistore', url: `https://www.digistore24.com/product/${dsProduct}` + (affiliate ? `?ref=${affiliate}` : '') });
+    links.push({ label: 'Link de afiliado', url: `https://www.digistore24.com/redir/${dsProduct}/${affiliate||'AFILIADO'}` });
+  }
+  
+  if (!links.length) { showToast('Preencha os campos necessários.', true); return; }
+  
+  el.innerHTML = links.map(l => `
+    <div class="card" style="margin-bottom:8px">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px">${l.label}</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--acc2);flex:1;word-break:break-all">${l.url}</div>
+        <button class="copy-btn" style="flex-shrink:0" onclick="cp('${l.url.replace(/'/g,"\'")}')">copiar</button>
+      </div>
+    </div>`).join('');
+}
+
+</script>
+</body>
+</html>
